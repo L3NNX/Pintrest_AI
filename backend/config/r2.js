@@ -5,6 +5,7 @@ const path = require('path');
 
 const r2Client = new S3Client({
   region: 'auto',
+  requestChecksumCalculation: 'WHEN_REQUIRED',
   endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
   credentials: {
     accessKeyId: process.env.R2_ACCESS_KEY_ID,
