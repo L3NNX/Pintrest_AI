@@ -1,6 +1,15 @@
 import type { Post, User, PresignedResponse } from '../types';
 
 export const api = {
+  async publishViaServer(file: File, caption: string): Promise<Post> {
+    const body = new FormData();
+    body.append('file', file);
+    body.append('filecaption', caption);
+    const response = await fetch('/upload', { method: 'POST', credentials: 'same-origin', body });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.post) throw new Error(data?.error || 'The server could not publish your image.');
+    return data.post;
+  },
   // Check login status
   async getAuthStatus(): Promise<{ isAuthenticated: boolean; username?: string }> {
     const res = await fetch('/api/auth/status', { credentials: 'include' });
