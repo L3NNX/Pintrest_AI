@@ -1,427 +1,131 @@
-import React from 'react';
-import { ArrowRight, Sparkles, Shield, Compass, Zap } from 'lucide-react';
-import type { Post } from '../types';
+import type { ReactNode } from 'react';
 
 interface LandingViewProps {
+  gallery: ReactNode;
+  onUpload: () => void;
   onExplore: () => void;
-  onOpenAuth: () => void;
-  samplePins: Post[];
-  onPinClick: (pin: Post) => void;
 }
 
-export const LandingView: React.FC<LandingViewProps> = ({
-  onExplore,
-  onOpenAuth,
-  samplePins,
-  onPinClick,
-}) => {
-  const previewPins = samplePins.slice(0, 6);
+const prints = [
+  ['hero-a', 'morning light'],
+  ['hero-b', 'green mist'],
+  ['hero-c', 'along the coast'],
+  ['hero-d', 'city streets'],
+  ['hero-e', 'rooftops'],
+];
 
+const questions = [
+  ['Do I need to be technical?', 'Hosting Atelier takes a Node server, a MongoDB database, and a Cloudflare R2 bucket. Once it is running, visitors can browse it like any gallery.'],
+  ['Are images resized?', 'Atelier stores the original upload. Gallery and detail images retain their proportions.'],
+  ['Who can see my uploads?', 'Published images appear in the public gallery of the Atelier instance where you uploaded them.'],
+  ['Is it free?', 'You can run Atelier on your own infrastructure. Your hosting and storage providers may charge for usage.'],
+];
+
+export function LandingView({ gallery, onUpload, onExplore }: LandingViewProps) {
   return (
-    <div style={{ background: 'var(--ground)', color: 'var(--ink)' }}>
-      {/* ── Hero Section ────────────────────────────────────────────── */}
-      <section
-        style={{
-          maxWidth: 1400,
-          margin: '0 auto',
-          padding: '72px 24px 64px',
-          textAlign: 'center',
-        }}
-      >
-        {/* Subtle pill tag */}
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '6px 16px',
-            background: 'var(--surface-raised)',
-            border: '1px solid var(--rule)',
-            borderRadius: 'var(--radius-pill)',
-            fontSize: 12,
-            fontWeight: 600,
-            color: 'var(--ink-secondary)',
-            marginBottom: 28,
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
-          }}
-        >
-          <Sparkles size={13} color="var(--accent)" />
-          <span>Atelier Visual Studio · Edition 2026</span>
+    <>
+      <header className="site-width peach-hero">
+        <div className="peach-hero-copy">
+          <span className="eyebrow">A visual archive for collectors</span>
+          <h1>Ideas, images, and everything <em>in between.</em></h1>
+          <p>A living archive for the things that catch your eye. Pin them up, describe them, and find them again.</p>
+          <a className="button button-dark" href="#how">Start collecting</a>
         </div>
+        <div className="print-collage" aria-hidden="true">
+          {prints.map(([image, caption], index) => (
+            <figure className={'collage-print collage-print-' + (index + 1)} key={image}>
+              <img src={'/peach/' + image + '.jpg'} alt="" decoding="async" />
+              <figcaption>{caption}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </header>
 
-        {/* Hero Headline */}
-        <h1
-          className="serif"
-          style={{
-            fontSize: 'clamp(36px, 5.5vw, 68px)',
-            fontWeight: 700,
-            lineHeight: 1.1,
-            letterSpacing: '-0.025em',
-            color: 'var(--ink)',
-            maxWidth: 960,
-            margin: '0 auto 24px',
-          }}
-        >
-          The private atelier for visual curators & creative collectors.
-        </h1>
-
-        {/* Subtitle */}
-        <p
-          style={{
-            fontSize: 'clamp(16px, 1.8vw, 19px)',
-            color: 'var(--ink-secondary)',
-            maxWidth: 640,
-            margin: '0 auto 36px',
-            lineHeight: 1.6,
-          }}
-        >
-          An independent repository for photography, architecture, and graphic art. 
-          Powered by Cloudflare R2 zero-egress edge storage and visual intelligence.
-        </p>
-
-        {/* CTA Buttons */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 14,
-            flexWrap: 'wrap',
-          }}
-        >
-          <button
-            onClick={onExplore}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              background: 'var(--ink)',
-              color: 'var(--ground)',
-              border: 'none',
-              borderRadius: 'var(--radius-pill)',
-              padding: '14px 28px',
-              fontSize: 15,
-              fontWeight: 600,
-              cursor: 'pointer',
-              letterSpacing: '0.01em',
-              boxShadow: '0 4px 16px rgba(26,24,22,0.15)',
-              transition: 'background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease)',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'var(--ink-secondary)';
-              e.currentTarget.style.transform = 'translateY(-1px)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'var(--ink)';
-              e.currentTarget.style.transform = 'translateY(0)';
-            }}
-          >
-            <span>Explore Live Collection</span>
-            <ArrowRight size={16} />
-          </button>
-
-          <button
-            onClick={onOpenAuth}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              background: 'var(--surface-card)',
-              color: 'var(--ink)',
-              border: '1px solid var(--rule)',
-              borderRadius: 'var(--radius-pill)',
-              padding: '14px 28px',
-              fontSize: 15,
-              fontWeight: 600,
-              cursor: 'pointer',
-              transition: 'background var(--dur-fast) var(--ease)',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--surface-raised)')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--surface-card)')}
-          >
-            <span>Join Atelier</span>
-          </button>
+      <section id="how" className="peach-section peach-band" aria-labelledby="how-title">
+        <div className="site-width">
+          <div className="section-heading">
+            <div><span className="eyebrow">How it works</span><h2 id="how-title">Made for the way you think.</h2></div>
+            <p>Three small steps to start a visual archive.</p>
+          </div>
+          <div className="peach-steps">
+            <article>
+              <h3>Collect</h3><p>Upload an image straight to your own storage while it is fresh in your mind.</p>
+              <button className="text-link" type="button" onClick={onUpload}>Start uploading</button>
+            </article>
+            <article>
+              <h3>Describe</h3><p>Add a caption with the details you want to remember.</p>
+              <a className="text-link" href="#wall">Browse the wall</a>
+            </article>
+            <article>
+              <h3>Revisit</h3><p>Search the archive by caption or creator to find an image again.</p>
+              <button className="text-link" type="button" onClick={onExplore}>Search images</button>
+            </article>
+          </div>
         </div>
       </section>
 
-      {/* ── Curated Visual Showcase ──────────────────────────────────── */}
-      {previewPins.length > 0 && (
-        <section
-          style={{
-            maxWidth: 1500,
-            margin: '0 auto',
-            padding: '0 24px 72px',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 20,
-              borderBottom: '1px solid var(--rule)',
-              paddingBottom: 14,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 12,
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-                color: 'var(--ink-secondary)',
-              }}
-            >
-              Recent Archival Entries
-            </span>
-            <button
-              onClick={onExplore}
-              style={{
-                background: 'none',
-                border: 'none',
-                fontSize: 13,
-                fontWeight: 600,
-                color: 'var(--ink)',
-                cursor: 'pointer',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 4,
-              }}
-            >
-              View all ({samplePins.length}) <ArrowRight size={14} />
-            </button>
-          </div>
+      <section id="wall" className="peach-section site-width" aria-labelledby="wall-title">
+        <div className="section-heading">
+          <div><span className="eyebrow">The wall</span><h2 id="wall-title">Everything, at its own size.</h2></div>
+          <p>Each image keeps the shape you gave it.</p>
+        </div>
+        {gallery}
+      </section>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-              gap: 16,
-            }}
-          >
-            {previewPins.map((pin) => (
-              <div
-                key={pin._id}
-                onClick={() => onPinClick(pin)}
-                style={{
-                  cursor: 'pointer',
-                  borderRadius: 14,
-                  overflow: 'hidden',
-                  background: 'var(--surface-card)',
-                  border: '1px solid var(--rule)',
-                  transition: 'transform 0.25s var(--ease), box-shadow 0.25s var(--ease)',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.transform = 'translateY(-3px)';
-                  e.currentTarget.style.boxShadow = '0 12px 24px rgba(26,24,22,0.08)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.transform = 'translateY(0)';
-                  e.currentTarget.style.boxShadow = 'none';
-                }}
-              >
-                <div style={{ height: 260, overflow: 'hidden', background: 'var(--rule)' }}>
-                  <img
-                    src={pin.image}
-                    alt={pin.imageText}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      display: 'block',
-                    }}
-                  />
-                </div>
-                <div style={{ padding: '12px 14px' }}>
-                  <p
-                    className="serif"
-                    style={{
-                      fontSize: 14,
-                      fontWeight: 700,
-                      color: 'var(--ink)',
-                      margin: 0,
-                      lineHeight: 1.3,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
-                  >
-                    {pin.imageText || 'Archival Study'}
-                  </p>
-                  <span style={{ fontSize: 11, color: 'var(--ink-muted)', marginTop: 4, display: 'block' }}>
-                    @{pin.user?.username || 'curator'}
-                  </span>
-                </div>
-              </div>
-            ))}
+      <section id="hosted" className="peach-section peach-band" aria-labelledby="hosted-title">
+        <div className="site-width hosting-feature">
+          <div>
+            <span className="eyebrow">Self-hosted</span>
+            <h2 id="hosted-title">A home for your visual life.</h2>
+            <p>Run Atelier on your own server and keep every image on storage you control.</p>
+            <dl>
+              <div><dt>Storage</dt><dd>Cloudflare R2, direct uploads</dd></div>
+              <div><dt>Database</dt><dd>MongoDB you own</dd></div>
+              <div><dt>API</dt><dd>Express REST API</dd></div>
+              <div><dt>Images</dt><dd>Stored as uploaded</dd></div>
+            </dl>
+            <a className="button button-dark" href="https://github.com/L3NNX/Pintrest_AI#readme">Read the setup guide</a>
           </div>
+          <div className="hosting-photos" aria-hidden="true">
+            <img src="/peach/host-a.jpg" loading="lazy" decoding="async" alt="" />
+            <img src="/peach/host-b.jpg" loading="lazy" decoding="async" alt="" />
+          </div>
+        </div>
+      </section>
+
+      <section className="peach-section site-width peach-quote">
+        <h2>Make a home for <em>visual life.</em></h2>
+        <p>Everything you collect, in one calm place that belongs to you.</p>
+        <button className="button button-dark" type="button" onClick={onUpload}>Create your archive</button>
+      </section>
+
+      <section id="faq" className="peach-section peach-band" aria-labelledby="faq-title">
+        <div className="site-width peach-faq">
+          <div className="section-heading">
+            <div><span className="eyebrow">Questions</span><h2 id="faq-title">Before you start.</h2></div>
+          </div>
+          {questions.map(([question, answer]) => (
+            <details key={question}><summary>{question}</summary><p>{answer}</p></details>
+          ))}
+        </div>
+      </section>
+
+      <div className="site-width closing-section">
+        <section className="peach-cta">
+          <h2>Start with one image.</h2>
+          <p>The rest of the archive will follow.</p>
+          <button className="button button-light" type="button" onClick={onUpload}>Get started</button>
         </section>
-      )}
-
-      {/* ── Studio Manifesto / Features ─────────────────────────────── */}
-      <section
-        style={{
-          borderTop: '1px solid var(--rule)',
-          borderBottom: '1px solid var(--rule)',
-          background: 'var(--surface-card)',
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 1300,
-            margin: '0 auto',
-            padding: '80px 24px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: 40,
-          }}
-        >
-          <div>
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: '50%',
-                background: 'var(--surface-raised)',
-                border: '1px solid var(--rule)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: 20,
-                color: 'var(--ink)',
-              }}
-            >
-              <Zap size={20} />
-            </div>
-            <h3 className="serif" style={{ fontSize: 20, fontWeight: 700, margin: '0 0 10px', color: 'var(--ink)' }}>
-              Zero-Egress Edge Storage
-            </h3>
-            <p style={{ fontSize: 14, color: 'var(--ink-secondary)', lineHeight: 1.6, margin: 0 }}>
-              Direct client-to-R2 presigned pipeline. Image assets bypass application server limits, delivering instant worldwide distribution without egress fees.
-            </p>
+        <footer className="peach-footer">
+          <div className="footer-columns">
+            <div><a className="wordmark" href="#top">Atelier</a><p>A self-hosted visual archive.</p></div>
+            <div><h3>Product</h3><a href="#wall">Gallery</a><button type="button" onClick={onUpload}>Upload</button></div>
+            <div><h3>Project</h3><a href="https://github.com/L3NNX/Pintrest_AI">GitHub</a><a href="https://github.com/L3NNX/Pintrest_AI#readme">Setup guide</a></div>
+            <div><h3>Info</h3><a href="#hosted">Self-hosting</a><a href="#faq">FAQ</a></div>
           </div>
-
-          <div>
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: '50%',
-                background: 'var(--surface-raised)',
-                border: '1px solid var(--rule)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: 20,
-                color: 'var(--ink)',
-              }}
-            >
-              <Compass size={20} />
-            </div>
-            <h3 className="serif" style={{ fontSize: 20, fontWeight: 700, margin: '0 0 10px', color: 'var(--ink)' }}>
-              Editorial Fluidity
-            </h3>
-            <p style={{ fontSize: 14, color: 'var(--ink-secondary)', lineHeight: 1.6, margin: 0 }}>
-              Asymmetrical masonry layout honoring native image aspect ratios. No forced square crops, no low-resolution compression, no algorithmic manipulation.
-            </p>
-          </div>
-
-          <div>
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: '50%',
-                background: 'var(--surface-raised)',
-                border: '1px solid var(--rule)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: 20,
-                color: 'var(--ink)',
-              }}
-            >
-              <Shield size={20} />
-            </div>
-            <h3 className="serif" style={{ fontSize: 20, fontWeight: 700, margin: '0 0 10px', color: 'var(--ink)' }}>
-              Independent & Self-Hosted
-            </h3>
-            <p style={{ fontSize: 14, color: 'var(--ink-secondary)', lineHeight: 1.6, margin: 0 }}>
-              You own your archive and database. An open-architecture REST API built for private studios, design agencies, and discerning individual collectors.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Closing Callout ─────────────────────────────────────────── */}
-      <section
-        style={{
-          maxWidth: 900,
-          margin: '0 auto',
-          padding: '88px 24px',
-          textAlign: 'center',
-        }}
-      >
-        <h2 className="serif" style={{ fontSize: 'clamp(28px, 4vw, 42px)', fontWeight: 700, margin: '0 0 16px', color: 'var(--ink)' }}>
-          Begin your visual archive.
-        </h2>
-        <p style={{ fontSize: 16, color: 'var(--ink-secondary)', maxWidth: 520, margin: '0 auto 32px', lineHeight: 1.6 }}>
-          Join Atelier today to upload, curate, and explore visual ideas in an environment designed strictly for high-craft focus.
-        </p>
-        <button
-          onClick={onExplore}
-          style={{
-            background: 'var(--accent)',
-            color: '#fff',
-            border: 'none',
-            borderRadius: 'var(--radius-pill)',
-            padding: '14px 36px',
-            fontSize: 15,
-            fontWeight: 700,
-            cursor: 'pointer',
-            letterSpacing: '0.01em',
-            boxShadow: '0 4px 16px rgba(230,0,35,0.25)',
-          }}
-        >
-          Enter Gallery
-        </button>
-      </section>
-
-      {/* ── Editorial Footer ────────────────────────────────────────── */}
-      <footer
-        style={{
-          borderTop: '1px solid var(--rule)',
-          padding: '32px 24px',
-          background: 'var(--ground)',
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 1400,
-            margin: '0 auto',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 16,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span className="serif" style={{ fontSize: 16, fontWeight: 700, color: 'var(--ink)' }}>
-              Atelier
-            </span>
-            <span style={{ fontSize: 12, color: 'var(--ink-muted)' }}>· Creative Studio Archive</span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20, fontSize: 12, color: 'var(--ink-secondary)' }}>
-            <span>Cloudflare R2 Edge</span>
-            <span>React 19</span>
-            <span>MongoDB</span>
-            <span>Express REST</span>
-          </div>
-        </div>
-      </footer>
-    </div>
+          <div className="footer-note"><span>© Atelier</span><span>Cloudflare R2 · React · MongoDB · Express</span></div>
+        </footer>
+      </div>
+    </>
   );
-};
+}
