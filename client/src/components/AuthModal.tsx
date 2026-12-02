@@ -1,365 +1,85 @@
-import React, { useState } from 'react';
-import { X, Lock, Mail, User, Eye, EyeOff } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { Eye, EyeOff, X } from 'lucide-react';
+import { Dialog } from './Dialog';
+import { PrintPair } from './PrintPair';
 
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: () => Promise<void>;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess }) => {
-  const [isRegister, setIsRegister] = useState(false);
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullname, setFullname] = useState('');
-  const [email, setEmail] = useState('');
+export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
+  const [register, setRegister] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const title = register ? 'Join Atelier' : 'Welcome to Atelier';
   if (!isOpen) return null;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const body = Object.fromEntries(new FormData(event.currentTarget));
+    setError('');
+    setBusy(true);
     try {
-      const endpoint = isRegister ? '/api/auth/register' : '/api/auth/login';
-      const body = isRegister
-        ? { username, email, fullname, password }
-        : { username, password };
-
-      const res = await fetch(endpoint, {
+      const response = await fetch(register ? '/api/auth/register' : '/api/auth/login', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-        },
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         credentials: 'include',
         body: JSON.stringify(body),
       });
-
-      const data = await res.json().catch(() => null);
-
-      if (!res.ok) {
-        throw new Error(data?.error || data?.message || 'Authentication failed');
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || data?.message || (register ? 'Could not create your account.' : 'Check your username and password.'));
       }
-
-      onSuccess();
+      await onSuccess();
       onClose();
-    } catch (err: any) {
-      setError(err.message || 'Something went wrong');
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Could not sign in.');
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
-  };
+  }
+
+  function dismiss() {
+    if (busy) return;
+    setError('');
+    setShowPassword(false);
+    onClose();
+  }
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 50,
-        overflowY: 'auto',
-        background: 'rgba(26, 24, 22, 0.65)',
-        backdropFilter: 'blur(8px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px 16px',
-      }}
-      className="fade-up"
-    >
-      <div style={{ position: 'fixed', inset: 0 }} onClick={onClose} />
-
-      <div
-        style={{
-          position: 'relative',
-          zIndex: 10,
-          background: 'var(--surface-card)',
-          border: '1px solid var(--rule)',
-          borderRadius: 20,
-          boxShadow: '0 24px 48px -12px rgba(26, 24, 22, 0.25)',
-          maxWidth: 420,
-          width: '100%',
-          padding: '36px 32px 32px',
-          textAlign: 'center',
-        }}
-      >
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          style={{
-            position: 'absolute',
-            top: 16,
-            right: 16,
-            padding: 8,
-            background: 'none',
-            border: 'none',
-            color: 'var(--ink-muted)',
-            cursor: 'pointer',
-            borderRadius: 'var(--radius-pill)',
-            display: 'flex',
-            alignItems: 'center',
-          }}
-        >
-          <X size={18} />
-        </button>
-
-        {/* Atelier Monogram */}
-        <div
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 12,
-            background: 'var(--ink)',
-            color: 'var(--ground)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto 16px',
-            fontFamily: 'var(--font-serif)',
-            fontSize: 22,
-            fontWeight: 700,
-          }}
-        >
-          A
+    <Dialog titleId="auth-title" className="form-dialog auth-dialog" onClose={dismiss}>
+      <div className="auth-prints"><PrintPair images={['/peach/hero-c.jpg', '/peach/hero-a.jpg']} /></div>
+      <div className="dialog-panel">
+        <div className="dialog-heading">
+          <h2 id="auth-title">{title}</h2>
+          <button type="button" className="icon-button" aria-label="Close sign-in dialog" onClick={dismiss} disabled={busy}><X size={20} /></button>
         </div>
-
-        <h2
-          className="serif"
-          style={{
-            fontSize: 24,
-            fontWeight: 700,
-            color: 'var(--ink)',
-            margin: 0,
-          }}
-        >
-          {isRegister ? 'Join Atelier' : 'Welcome to Atelier'}
-        </h2>
-        <p style={{ fontSize: 13, color: 'var(--ink-secondary)', marginTop: 4, marginBottom: 0 }}>
-          {isRegister ? 'Create an account to curate your visual archive' : 'Sign in to access your personal collection'}
-        </p>
-
-        {error && (
-          <div
-            style={{
-              marginTop: 16,
-              padding: '10px 14px',
-              background: '#fff5f5',
-              border: '1px solid #fed7d7',
-              borderRadius: 10,
-              color: 'var(--accent)',
-              fontSize: 12,
-              fontWeight: 500,
-              textAlign: 'left',
-            }}
-          >
-            {error}
+        <form className="peach-form" onSubmit={submit}>
+          {register && <>
+            <label>Full name<input name="fullname" autoComplete="name" required /></label>
+            <label>Email<input name="email" type="email" autoComplete="email" required /></label>
+          </>}
+          <label>Username<input name="username" autoComplete="username" autoCapitalize="none" required /></label>
+          <label htmlFor="auth-password">Password</label>
+          <div className="password-field">
+            <input id="auth-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} required />
+            <button type="button" className="icon-button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
           </div>
-        )}
-
-        <form onSubmit={handleSubmit} style={{ marginTop: 22, display: 'flex', flexDirection: 'column', gap: 14, textAlign: 'left' }}>
-          {isRegister && (
-            <>
-              <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--ink-secondary)', marginBottom: 6 }}>
-                  Full Name
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <User size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-muted)' }} />
-                  <input
-                    type="text"
-                    required
-                    value={fullname}
-                    onChange={(e) => setFullname(e.target.value)}
-                    placeholder="Jane Doe"
-                    style={{
-                      width: '100%',
-                      padding: '9px 14px 9px 36px',
-                      background: 'var(--surface-raised)',
-                      border: '1px solid var(--rule)',
-                      borderRadius: 10,
-                      fontSize: 14,
-                      color: 'var(--ink)',
-                      outline: 'none',
-                    }}
-                    onFocus={e => (e.currentTarget.style.borderColor = 'var(--ink)')}
-                    onBlur={e => (e.currentTarget.style.borderColor = 'var(--rule)')}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--ink-secondary)', marginBottom: 6 }}>
-                  Email
-                </label>
-                <div style={{ position: 'relative' }}>
-                  <Mail size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-muted)' }} />
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="jane@example.com"
-                    style={{
-                      width: '100%',
-                      padding: '9px 14px 9px 36px',
-                      background: 'var(--surface-raised)',
-                      border: '1px solid var(--rule)',
-                      borderRadius: 10,
-                      fontSize: 14,
-                      color: 'var(--ink)',
-                      outline: 'none',
-                    }}
-                    onFocus={e => (e.currentTarget.style.borderColor = 'var(--ink)')}
-                    onBlur={e => (e.currentTarget.style.borderColor = 'var(--rule)')}
-                  />
-                </div>
-              </div>
-            </>
-          )}
-
-          <div>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--ink-secondary)', marginBottom: 6 }}>
-              Username
-            </label>
-            <div style={{ position: 'relative' }}>
-              <User size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-muted)' }} />
-              <input
-                type="text"
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="username"
-                style={{
-                  width: '100%',
-                  padding: '9px 14px 9px 36px',
-                  background: 'var(--surface-raised)',
-                  border: '1px solid var(--rule)',
-                  borderRadius: 10,
-                  fontSize: 14,
-                  color: 'var(--ink)',
-                  outline: 'none',
-                }}
-                onFocus={e => (e.currentTarget.style.borderColor = 'var(--ink)')}
-                onBlur={e => (e.currentTarget.style.borderColor = 'var(--rule)')}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label style={{ display: 'block', fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--ink-secondary)', marginBottom: 6 }}>
-              Password
-            </label>
-            <div style={{ position: 'relative' }}>
-              <Lock size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-muted)' }} />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                style={{
-                  width: '100%',
-                  padding: '9px 38px 9px 36px',
-                  background: 'var(--surface-raised)',
-                  border: '1px solid var(--rule)',
-                  borderRadius: 10,
-                  fontSize: 14,
-                  color: 'var(--ink)',
-                  outline: 'none',
-                }}
-                onFocus={e => (e.currentTarget.style.borderColor = 'var(--ink)')}
-                onBlur={e => (e.currentTarget.style.borderColor = 'var(--rule)')}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                style={{
-                  position: 'absolute',
-                  right: 10,
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--ink-muted)',
-                  cursor: 'pointer',
-                  padding: 2,
-                  display: 'flex',
-                  alignItems: 'center',
-                }}
-              >
-                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            style={{
-              marginTop: 10,
-              background: 'var(--accent)',
-              color: '#fff',
-              border: 'none',
-              borderRadius: 'var(--radius-pill)',
-              padding: '11px 20px',
-              fontSize: 14,
-              fontWeight: 700,
-              cursor: 'pointer',
-              letterSpacing: '0.01em',
-              transition: `background var(--dur-fast) var(--ease)`,
-              boxShadow: '0 2px 8px rgba(230,0,35,0.25)',
-            }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'var(--accent-deep)')}
-            onMouseLeave={e => (e.currentTarget.style.background = 'var(--accent)')}
-          >
-            {loading ? 'Validating…' : isRegister ? 'Create Account' : 'Sign In'}
-          </button>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <button className="button button-dark" type="submit" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : 'Log in'}</button>
         </form>
-
-        <div style={{ marginTop: 24, paddingTop: 18, borderTop: '1px solid var(--rule)', fontSize: 13, color: 'var(--ink-secondary)' }}>
-          {isRegister ? (
-            <p style={{ margin: 0 }}>
-              Already have an account?{' '}
-              <button
-                onClick={() => setIsRegister(false)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--ink)',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                  padding: 0,
-                }}
-              >
-                Log in
-              </button>
-            </p>
-          ) : (
-            <p style={{ margin: 0 }}>
-              New to Pintrest AI?{' '}
-              <button
-                onClick={() => setIsRegister(true)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--ink)',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  textDecoration: 'underline',
-                  padding: 0,
-                }}
-              >
-                Sign up
-              </button>
-            </p>
-          )}
-        </div>
+        <p className="form-switch">
+          {register ? 'Already have an account?' : 'New to Atelier?'}{' '}
+          <button className="text-link" type="button" disabled={busy} onClick={() => { setRegister(!register); setError(''); }}>
+            {register ? 'Log in' : 'Create an account'}
+          </button>
+        </p>
       </div>
-    </div>
+    </Dialog>
   );
-};
+}
