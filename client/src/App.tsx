@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { LandingView } from './components/LandingView';
 import { MasonryGrid } from './components/MasonryGrid';
@@ -8,265 +8,212 @@ import { ProfileView } from './components/ProfileView';
 import { AuthModal } from './components/AuthModal';
 import { api } from './services/api';
 import type { Post, User } from './types';
-import { UserCheck } from 'lucide-react';
+
+type View = 'landing' | 'feed' | 'profile';
 
 export function App() {
   const [pins, setPins] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [feedState, setFeedState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [user, setUser] = useState<User | null>(null);
-  const [activeTab, setActiveTab] = useState<'landing' | 'feed' | 'profile'>('landing');
+  const [requestedTab, setActiveTab] = useState<View>('landing');
+  const activeTab = user && requestedTab === 'landing' ? 'profile' : requestedTab;
   const [searchQuery, setSearchQuery] = useState('');
-
-  // Modals state
   const [selectedPin, setSelectedPin] = useState<Post | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [savedPins, setSavedPins] = useState<Set<string>>(() => new Set());
+  const focusSearch = useRef(false);
+  const pendingLikes = useRef(new Set<string>());
 
-  // Load user session
-  const checkUserSession = async () => {
+  async function readSession() {
+    const status = await api.getAuthStatus();
+    return status.isAuthenticated ? (await api.getMe()).user : null;
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void readSession().then(
+      (account) => { if (!controller.signal.aborted) setUser(account); },
+      () => { if (!controller.signal.aborted) setUser(null); },
+    );
+    void api.getFeed().then(
+      (posts) => {
+        if (controller.signal.aborted) return;
+        setPins(posts);
+        setFeedState('ready');
+      },
+      () => { if (!controller.signal.aborted) setFeedState('error'); },
+    );
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'feed' && focusSearch.current) {
+      focusSearch.current = false;
+      document.getElementById('gallery-search')?.focus();
+    }
+  }, [activeTab]);
+
+  function changeView(view: View) {
+    setActiveTab(view);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function openSearch() {
+    focusSearch.current = true;
+    changeView('feed');
+  }
+
+  function openUpload() {
+    if (user) setIsCreateOpen(true);
+    else {
+      setIsAuthOpen(true);
+    }
+  }
+
+  async function handleAuthSuccess() {
     try {
-      const status = await api.getAuthStatus();
-      if (status.isAuthenticated) {
-        const { user: userData } = await api.getMe();
-        setUser(userData);
-      } else {
-        setUser(null);
+      const account = await readSession();
+      setUser(account);
+      if (account) {
+        setSelectedPin(null);
+        setSearchQuery('');
+        changeView('profile');
       }
     } catch {
       setUser(null);
     }
-  };
+  }
 
-  // Load feed pins
-  const loadFeed = async () => {
+  async function retryFeed() {
+    setFeedState('loading');
     try {
-      setLoading(true);
-      const feedPins = await api.getFeed();
-      setPins(feedPins);
-    } catch (err) {
-      console.error('Failed to load feed:', err);
-    } finally {
-      setLoading(false);
+      setPins(await api.getFeed());
+      setFeedState('ready');
+    } catch {
+      setFeedState('error');
     }
-  };
+  }
 
-  useEffect(() => {
-    checkUserSession();
-    loadFeed();
-  }, []);
-
-  // Handle Likes
-  const handleLike = async (pinId: string) => {
+  async function handleLike(id: string) {
     if (!user) {
       setIsAuthOpen(true);
       return;
     }
-
+    if (pendingLikes.current.has(id)) return;
+    pendingLikes.current.add(id);
     try {
-      await api.toggleLike(pinId);
-      setPins((prevPins) =>
-        prevPins.map((p) => {
-          if (p._id === pinId) {
-            const hasLiked = p.likes?.includes(user._id);
-            const updatedLikes = hasLiked
-              ? p.likes.filter((id) => id !== user._id)
-              : [...(p.likes || []), user._id];
-            return { ...p, likes: updatedLikes };
-          }
-          return p;
-        })
-      );
-
-      // If modal open, update modal pin
-      if (selectedPin && selectedPin._id === pinId) {
-        const hasLiked = selectedPin.likes?.includes(user._id);
-        const updatedLikes = hasLiked
-          ? selectedPin.likes.filter((id) => id !== user._id)
-          : [...(selectedPin.likes || []), user._id];
-        setSelectedPin({ ...selectedPin, likes: updatedLikes });
+      const { isLiked } = await api.toggleLike(id);
+      function update(pin: Post) {
+        if (pin._id !== id || !user) return pin;
+        const likes = (pin.likes ?? []).filter((like) => like !== user._id);
+        return { ...pin, likes: isLiked ? [...likes, user._id] : likes };
       }
-    } catch (err) {
-      console.error('Failed to toggle like:', err);
+      setPins((posts) => posts.map(update));
+      setUser((account) => account?.posts ? { ...account, posts: account.posts.map(update) } : account);
+      setSelectedPin((pin) => pin ? update(pin) : null);
+    } catch (error) {
+      console.error('Failed to update like', error);
+    } finally {
+      pendingLikes.current.delete(id);
     }
-  };
+  }
 
-  // Handle Logout
-  const handleLogout = async () => {
-    try {
-      await fetch('/api/auth/logout', { credentials: 'include' });
+  async function handleLogout() {
+    const response = await fetch('/api/auth/logout', { credentials: 'include' }).catch(() => null);
+    if (response?.ok) {
       setUser(null);
-      setActiveTab('landing');
-    } catch (err) {
-      console.error(err);
+      changeView('landing');
     }
-  };
+  }
 
-  // Handle new pin creation
-  const handlePinCreated = (newPin: Post) => {
-    setPins((prev) => [newPin, ...prev]);
-    if (user) {
-      setUser((prevUser) =>
-        prevUser
-          ? {
-              ...prevUser,
-              posts: [newPin, ...(prevUser.posts || [])],
-            }
-          : null
-      );
-    }
-    setActiveTab('feed');
-  };
+  function handlePinCreated(pin: Post) {
+    setPins((posts) => [pin, ...posts.filter((post) => post._id !== pin._id)]);
+    setUser((account) => account ? { ...account, posts: [pin, ...(account.posts ?? []).filter((post) => post._id !== pin._id)] } : account);
+    setSearchQuery('');
+    setFeedState('ready');
+    changeView('feed');
+  }
 
-  // Filter pins by search query
-  const filteredPins = useMemo(() => {
-    if (!searchQuery.trim()) return pins;
-    const q = searchQuery.toLowerCase();
-    return pins.filter(
-      (p) =>
-        p.imageText?.toLowerCase().includes(q) ||
-        p.user?.fullname?.toLowerCase().includes(q) ||
-        p.user?.username?.toLowerCase().includes(q)
-    );
-  }, [pins, searchQuery]);
+  function toggleSave(id: string) {
+    setSavedPins((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const query = searchQuery.trim().toLowerCase();
+  const filteredPins = query ? pins.filter((pin) =>
+    [pin.imageText, pin.user?.fullname, pin.user?.username].some((field) => field?.toLowerCase().includes(query)),
+  ) : pins;
+
+  const gridProps = {
+    onPinClick: setSelectedPin,
+    onLike: handleLike,
+    savedPins,
+    onSave: toggleSave,
+    currentUserId: user?._id,
+    loading: feedState === 'loading',
+    error: feedState === 'error',
+    onRetry: retryFeed,
+  };
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        background: 'var(--ground)',
-        color: 'var(--ink)',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
-      {/* Restructured Atelier Navbar */}
+    <div id="top">
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <Navbar
         user={user}
-        onOpenCreate={() => (user ? setIsCreateOpen(true) : setIsAuthOpen(true))}
+        activeTab={activeTab}
+        searchQuery={searchQuery}
+        onSearchChange={(value) => { setSearchQuery(value); setActiveTab('feed'); }}
+        onTabChange={changeView}
+        onOpenCreate={openUpload}
         onOpenAuth={() => setIsAuthOpen(true)}
         onLogout={handleLogout}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
       />
-
-      {/* Main Content Area */}
-      <main style={{ flex: 1 }}>
+      <main id="main-content" tabIndex={-1}>
         {activeTab === 'landing' ? (
           <LandingView
-            onExplore={() => setActiveTab('feed')}
-            onOpenAuth={() => setIsAuthOpen(true)}
-            samplePins={pins}
-            onPinClick={(pin) => setSelectedPin(pin)}
+            gallery={<MasonryGrid pins={pins} {...gridProps} />}
+            onUpload={openUpload}
+            onExplore={openSearch}
           />
         ) : activeTab === 'feed' ? (
-          <MasonryGrid
-            pins={filteredPins}
-            onPinClick={(pin) => setSelectedPin(pin)}
-            onLike={handleLike}
-            currentUserId={user?._id}
-            loading={loading}
-          />
-        ) : user ? (
-          <ProfileView
-            user={user}
-            onPinClick={(pin) => setSelectedPin(pin)}
-            onLike={handleLike}
-            onOpenCreate={() => setIsCreateOpen(true)}
-          />
-        ) : (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '80px 24px',
-              textAlign: 'center',
-            }}
-          >
-            <div
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: '50%',
-                background: 'var(--surface-raised)',
-                border: '1px solid var(--rule)',
-                color: 'var(--ink-secondary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: 16,
-              }}
-            >
-              <UserCheck size={22} />
+          <section className="archive-page gallery-page" aria-labelledby="explore-title">
+            <header className="site-width gallery-header">
+              <h1 id="explore-title">{query ? 'Search results' : 'Gallery'}</h1>
+              <div className="gallery-status">
+                <p role="status">{feedState === 'ready' && (query
+                  ? `${filteredPins.length} ${filteredPins.length === 1 ? 'result' : 'results'} for “${searchQuery.trim()}”`
+                  : `${pins.length} ${pins.length === 1 ? 'print' : 'prints'}`)}</p>
+                {query && <button type="button" className="text-link" onClick={() => { setSearchQuery(''); document.getElementById('gallery-search')?.focus(); }}>Clear search</button>}
+              </div>
+            </header>
+            <div className="gallery-exhibition">
+              <div className="site-width">
+                <MasonryGrid pins={filteredPins} {...gridProps} showCreator emptyTitle={query ? 'No matching images.' : undefined} />
+              </div>
             </div>
-            <h2
-              className="serif"
-              style={{
-                fontSize: 24,
-                fontWeight: 700,
-                color: 'var(--ink)',
-                margin: '0 0 8px',
-              }}
-            >
-              Curator Studio
-            </h2>
-            <p
-              style={{
-                fontSize: 14,
-                color: 'var(--ink-secondary)',
-                maxWidth: 320,
-                marginBottom: 20,
-              }}
-            >
-              Sign in to manage your private archive, published studies, and saved boards.
-            </p>
-            <button
-              onClick={() => setIsAuthOpen(true)}
-              style={{
-                background: 'var(--accent)',
-                color: '#fff',
-                border: 'none',
-                borderRadius: 'var(--radius-pill)',
-                padding: '10px 24px',
-                fontSize: 14,
-                fontWeight: 700,
-                cursor: 'pointer',
-                letterSpacing: '0.01em',
-                boxShadow: '0 2px 8px rgba(230,0,35,0.25)',
-              }}
-            >
-              Sign in to proceed
-            </button>
-          </div>
+          </section>
+        ) : user && (
+          <ProfileView user={user} onPinClick={setSelectedPin} onLike={handleLike} onOpenCreate={openUpload} savedPins={savedPins} onSave={toggleSave} />
         )}
       </main>
-
-      {/* Pin Detail Overlay Modal */}
       <PinModal
         pin={selectedPin}
         onClose={() => setSelectedPin(null)}
         onLike={handleLike}
         currentUserId={user?._id}
+        saved={!!selectedPin && savedPins.has(selectedPin._id)}
+        onSave={toggleSave}
       />
-
-      {/* Direct Cloudflare R2 Upload Modal */}
-      <CreatePinModal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        onPinCreated={handlePinCreated}
-      />
-
-      {/* Authentication Modal */}
+      <CreatePinModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onPinCreated={handlePinCreated} />
       <AuthModal
         isOpen={isAuthOpen}
         onClose={() => setIsAuthOpen(false)}
-        onSuccess={() => {
-          checkUserSession();
-          loadFeed();
-        }}
+        onSuccess={handleAuthSuccess}
       />
     </div>
   );
