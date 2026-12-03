@@ -42,9 +42,7 @@ Editorial craft and private collection focus over algorithmic noise. Direct-to-R
 ## Brand Commitments
 
 - Product name: **Atelier**
-- Visual world: **The Editorial Magazine Grid** (warm cream `#faf8f4`, hairline dividers `#e2ddd7`, Playfair Display serif typography)
-- Monogram: Geometric studio mark "A" in warm ink
-- Action accent: `#e60023` reserved strictly for commitment moments (Save, Sign In)
+- Visual direction: **Peach Collage**, with Fraunces headlines, DM Sans controls, peach surfaces, and dark brown buttons. See [DESIGN.md](DESIGN.md).
 
 ## Evidence on Hand
 
