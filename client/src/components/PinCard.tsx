@@ -4,7 +4,7 @@ import type { Post } from '../types';
 
 interface PinCardProps {
   pin: Post;
-  onClick: (pin: Post) => void;
+  onClick: (pin: Post, source?: HTMLElement | null) => void;
   onLike: (pinId: string) => void;
   currentUserId?: string;
   saved: boolean;
@@ -33,7 +33,7 @@ export function PinCard({ pin, onClick, onLike, currentUserId, saved, onSave, sh
 
   return (
     <article className="pin-card">
-      <button type="button" className="pin-open" aria-label={'View ' + title} onClick={() => onClick(pin)}>
+      <button type="button" className="pin-open" aria-label={'View ' + title} onClick={(event) => onClick(pin, event.currentTarget)}>
         {showCreator ? (
           <>
             <span className="editorial-image">{image}</span>

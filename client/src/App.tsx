@@ -6,7 +6,10 @@ import { PinModal } from './components/PinModal';
 import { CreatePinModal } from './components/CreatePinModal';
 import { ProfileView } from './components/ProfileView';
 import { AuthModal } from './components/AuthModal';
+import { DiscoverDashboard } from './components/DiscoverDashboard';
+import { readDiscoverSection, type DiscoverSection } from './components/discoverFilters';
 import { api } from './services/api';
+import { useBrowserIds } from './services/browserIds';
 import type { Post, User } from './types';
 
 type View = 'landing' | 'feed' | 'profile';
@@ -15,20 +18,40 @@ export function App() {
   const [pins, setPins] = useState<Post[]>([]);
   const [feedState, setFeedState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [user, setUser] = useState<User | null>(null);
-  const [requestedTab, setActiveTab] = useState<View>('landing');
-  const activeTab = user && requestedTab === 'landing' ? 'profile' : requestedTab;
+  const [requestedTab, setActiveTab] = useState<View | null>(() => readDiscoverSection() ? 'feed' : null);
+  const [discoverSection, setDiscoverSection] = useState<DiscoverSection>(() => readDiscoverSection() ?? 'discover');
+  const activeTab = requestedTab ?? (user ? 'profile' : 'landing');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPin, setSelectedPin] = useState<Post | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const [savedPins, setSavedPins] = useState<Set<string>>(() => new Set());
+  const saved = useBrowserIds(`atelier:saved:${user?._id ?? 'guest'}`);
+  const savedPins = saved.ids;
+  const [printSource, setPrintSource] = useState<HTMLElement | null>(null);
+  function openPrint(pin: Post, source?: HTMLElement | null) {
+    setPrintSource(source ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null));
+    setSelectedPin(pin);
+  }
   const focusSearch = useRef(false);
+  const boardAfterAuth = useRef(false);
   const pendingLikes = useRef(new Set<string>());
 
   async function readSession() {
     const status = await api.getAuthStatus();
     return status.isAuthenticated ? (await api.getMe()).user : null;
   }
+
+  useEffect(() => {
+    function syncLocation() {
+      const section = readDiscoverSection();
+      const previous = window.history.state?.atelierView;
+      setActiveTab(section ? 'feed' : previous === 'landing' || previous === 'profile' ? previous : null);
+      setDiscoverSection(section ?? 'discover');
+      setSearchQuery('');
+    }
+    window.addEventListener('popstate', syncLocation);
+    return () => window.removeEventListener('popstate', syncLocation);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -55,7 +78,20 @@ export function App() {
   }, [activeTab]);
 
   function changeView(view: View) {
+    const hash = view === 'feed' ? '#discover' : '';
+    if ((view === 'feed' || readDiscoverSection()) && window.location.hash !== hash) {
+      window.history.pushState({ atelierView: view }, '', hash || window.location.pathname + window.location.search);
+    }
+    if (view === 'feed') setDiscoverSection('discover');
     setActiveTab(view);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function navigateDiscover(section: DiscoverSection) {
+    const hash = section === 'discover' ? '#discover' : `#discover/${section}`;
+    if (window.location.hash !== hash) window.history.pushState(null, '', hash);
+    setDiscoverSection(section);
+    setActiveTab('feed');
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
@@ -77,8 +113,10 @@ export function App() {
       setUser(account);
       if (account) {
         setSelectedPin(null);
-        setSearchQuery('');
-        changeView('profile');
+        if (activeTab !== 'feed' || boardAfterAuth.current) {
+          setSearchQuery('');
+          changeView('profile');
+        }
       }
     } catch {
       setUser(null);
@@ -136,21 +174,12 @@ export function App() {
   }
 
   function toggleSave(id: string) {
-    setSavedPins((previous) => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    saved.toggle(id);
   }
 
-  const query = searchQuery.trim().toLowerCase();
-  const filteredPins = query ? pins.filter((pin) =>
-    [pin.imageText, pin.user?.fullname, pin.user?.username].some((field) => field?.toLowerCase().includes(query)),
-  ) : pins;
 
   const gridProps = {
-    onPinClick: setSelectedPin,
+    onPinClick: openPrint,
     onLike: handleLike,
     savedPins,
     onSave: toggleSave,
@@ -163,16 +192,16 @@ export function App() {
   return (
     <div id="top">
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <Navbar
+      {activeTab !== 'feed' && <Navbar
         user={user}
         activeTab={activeTab}
         searchQuery={searchQuery}
-        onSearchChange={(value) => { setSearchQuery(value); setActiveTab('feed'); }}
+        onSearchChange={(value) => { setSearchQuery(value); changeView('feed'); }}
         onTabChange={changeView}
         onOpenCreate={openUpload}
         onOpenAuth={() => setIsAuthOpen(true)}
         onLogout={handleLogout}
-      />
+      />}
       <main id="main-content" tabIndex={-1}>
         {activeTab === 'landing' ? (
           <LandingView
@@ -181,27 +210,22 @@ export function App() {
             onExplore={openSearch}
           />
         ) : activeTab === 'feed' ? (
-          <section className="archive-page gallery-page" aria-labelledby="explore-title">
-            <header className="site-width gallery-header">
-              <h1 id="explore-title">{query ? 'Search results' : 'Gallery'}</h1>
-              <div className="gallery-status">
-                <p role="status">{feedState === 'ready' && (query
-                  ? `${filteredPins.length} ${filteredPins.length === 1 ? 'result' : 'results'} for “${searchQuery.trim()}”`
-                  : `${pins.length} ${pins.length === 1 ? 'print' : 'prints'}`)}</p>
-                {query && <button type="button" className="text-link" onClick={() => { setSearchQuery(''); document.getElementById('gallery-search')?.focus(); }}>Clear search</button>}
-              </div>
-            </header>
-            <div className="gallery-exhibition">
-              <div className="site-width">
-                <MasonryGrid pins={filteredPins} {...gridProps} showCreator emptyTitle={query ? 'No matching images.' : undefined} />
-              </div>
-            </div>
-          </section>
+          <DiscoverDashboard {...gridProps} pins={pins} user={user} section={discoverSection} query={searchQuery}
+            onQuery={setSearchQuery} onNavigate={navigateDiscover}
+            onHome={() => changeView('landing')}
+            onBoard={() => {
+              if (user) changeView('profile');
+              else { boardAfterAuth.current = true; setIsAuthOpen(true); }
+            }}
+            onUpload={openUpload} onSignIn={() => setIsAuthOpen(true)} onLogout={handleLogout}
+          />
         ) : user && (
-          <ProfileView user={user} onPinClick={setSelectedPin} onLike={handleLike} onOpenCreate={openUpload} savedPins={savedPins} onSave={toggleSave} />
+          <ProfileView user={user} onPinClick={openPrint} onLike={handleLike} onOpenCreate={openUpload} savedPins={savedPins} onSave={toggleSave} />
         )}
       </main>
       <PinModal
+        key={selectedPin?._id}
+        source={printSource}
         pin={selectedPin}
         onClose={() => setSelectedPin(null)}
         onLike={handleLike}
@@ -212,7 +236,7 @@ export function App() {
       <CreatePinModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onPinCreated={handlePinCreated} />
       <AuthModal
         isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
+        onClose={() => { boardAfterAuth.current = false; setIsAuthOpen(false); }}
         onSuccess={handleAuthSuccess}
       />
     </div>

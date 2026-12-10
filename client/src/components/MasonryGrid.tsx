@@ -3,7 +3,7 @@ import type { Post } from '../types';
 
 interface MasonryGridProps {
   pins: Post[];
-  onPinClick: (pin: Post) => void;
+  onPinClick: (pin: Post, source?: HTMLElement | null) => void;
   onLike: (id: string) => void;
   savedPins: ReadonlySet<string>;
   onSave: (id: string) => void;

@@ -386,42 +386,6 @@ html:has(dialog[open]) { overflow: hidden; }
 .print-pair img { position: absolute; width: 54%; height: 88%; object-fit: cover; padding: 5px 5px 13px; background: var(--surface-card); box-shadow: 0 6px 15px rgb(60 30 20 / 16%); }
 .print-pair img:first-child { left: 4%; top: 1%; transform: rotate(-8deg); }
 .print-pair img:last-child { right: 4%; bottom: 0; transform: rotate(7deg); }
-.gallery-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px 24px;
-  padding-block: 22px;
-  border-top: 1px solid var(--rule);
-}
-.gallery-header h1 { font-size: clamp(2rem, 4vw, 3rem); }
-.gallery-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; min-width: 0; color: var(--ink-secondary); font-size: .875rem; overflow-wrap: anywhere; }
-.gallery-exhibition .image-wall { columns: auto; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(12px, 2vw, 22px); }
-.gallery-exhibition .pin-card, .gallery-exhibition .gallery-placeholder { grid-column: span 4; min-width: 0; margin: 0; }
-@media (min-width: 681px) {
-  .gallery-exhibition .pin-card:nth-child(6n + 1), .gallery-exhibition .pin-card:nth-child(6n + 5) { grid-column: span 5; }
-  .gallery-exhibition .pin-card:nth-child(6n + 2), .gallery-exhibition .pin-card:nth-child(6n + 6) { grid-column: span 3; }
-  .gallery-exhibition .pin-card:nth-child(3n + 1):last-child,
-  .gallery-exhibition .pin-card:nth-child(3n + 1):nth-last-child(2),
-  .gallery-exhibition .pin-card:nth-child(3n + 2):last-child { grid-column: span 6; }
-}
-.gallery-page .gallery-exhibition .pin-open { height: 100%; padding: 8px; background: var(--surface-card); border-radius: 5px; border: 1px solid var(--rule); box-shadow: none; }
-.editorial-image { display: grid; place-items: center; height: clamp(154px, 25vw, 290px); background: var(--surface-raised); border-radius: 2px; }
-.editorial-image .pin-img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-.editorial-caption { display: block; padding: 9px 4px 4px; }
-.gallery-page .editorial-caption :is(.pin-credit, .pin-caption) { display: block; max-width: 100%; padding: 0; white-space: normal; overflow-wrap: anywhere; }
-.pin-credit { color: var(--ink-secondary); font-size: .8125rem; }
-.gallery-exhibition .pin-overlay { inset: 13px 13px auto auto; }
-@media (hover: hover) {
-  .gallery-page .pin-open:hover { border-color: var(--accent); }
-}
-@media (max-width: 680px) {
-  .gallery-exhibition .image-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .gallery-exhibition .image-wall > :is(.pin-card:nth-child(n), .gallery-placeholder) { grid-column: span 1; }
-  .gallery-exhibition .image-wall > .pin-card:only-child { grid-column: 1 / -1; }
-  .editorial-image { height: clamp(106px, 36vw, 235px); }
-}
 .archive-page .pin-open { background: var(--surface-card); padding: 7px; border-radius: 2px; box-shadow: 0 3px 8px rgb(60 30 20 / 10%); }
 .archive-page .pin-caption { display: block; position: static; max-width: 100%; background: transparent; padding: 10px 3px 4px; color: var(--ink); font: italic 400 1rem/1.3 var(--font-serif); }
 .archive-page .gallery-message { border: 1px dashed var(--rule); background: var(--surface-raised); padding-block: clamp(42px, 8vw, 88px); }
@@ -491,3 +455,14 @@ html:has(dialog[open]) { overflow: hidden; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .collage-print:hover { transform: rotate(var(--rotation)); }
 }
+.image-dialog.fade-up { animation: none; border-radius: 8px; }
+.image-dialog::backdrop { background: rgb(37 27 22 / .68); backdrop-filter: blur(5px); }
+.image-dialog .image-mat { perspective: 1200px; background: radial-gradient(ellipse at top, #61544a, #332e29); touch-action: pan-x pinch-zoom; }
+.print-turn { display: grid; min-width: 0; max-width: 100%; transform-style: preserve-3d; transition: transform .52s cubic-bezier(.2,.75,.25,1); }
+.print-turn[data-back="true"] { transform: rotateY(180deg); }
+.print-front, .print-reverse { grid-area: 1 / 1; backface-visibility: hidden; }
+.print-front { min-width: 0; display: grid; place-items: center; }
+.print-reverse { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; background: #be9c75; transform: rotateY(180deg); border: 5px solid #92704d; }
+.print-reverse > div { max-height: 100%; overflow: auto; max-width: 90%; padding: 10px; background: #fff7e3; color: var(--ink); font-size: .85rem; overflow-wrap: anywhere; }
+.print-flip { margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) { .print-turn { transition: none; } }
