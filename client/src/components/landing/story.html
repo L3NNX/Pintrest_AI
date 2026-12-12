@@ -1,0 +1,253 @@
+<header class="nav">
+    <a href="#story" class="nav-logo" aria-label="Atelier home" data-jump="top">Atelier</a>
+
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#story" class="is-current" data-jump="top">Home</a>
+      <a href="#collect" data-jump="collect">How it works</a>
+      <a href="#wall" data-jump="wall">Gallery</a>
+      <a href="#hosted" data-jump="hosted">Self-hosted</a>
+      <a href="#faq" data-jump="faq">FAQ</a>
+    </nav>
+
+    <div class="nav-right">
+      <button type="button" class="nav-login" data-action="account">Log in</button>
+      <button type="button" class="nav-cta" data-action="upload">
+        <span>Get started</span>
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </button>
+    </div>
+  </header>
+
+  <div>
+
+    <section id="story">
+      <header class="hero" aria-label="Introduction">
+        <div class="hero-head" role="heading" aria-level="1" aria-label="Your Image Home">
+          <div class="hero-group">
+            <div class="hero-words" id="hero-words"></div>
+            <div class="hero-icons" id="hero-icons" aria-hidden="true"></div>
+          </div>
+        </div>
+        <p class="hero-tag" id="hero-tag">Ideas, images, and everything <em>in between.</em></p>
+        <div class="hero-cue" id="hero-cue" aria-hidden="true"><span>Scroll</span><i></i></div>
+        <div class="paper-plane" id="paper-plane" aria-hidden="true">
+          <img id="plane-img" src="/story/plane.webp" alt="" referrerpolicy="no-referrer" />
+        </div>
+      </header>
+
+      <div class="stage" id="stage">
+        <div class="cards" id="cards" aria-hidden="true"></div>
+
+        <div class="process" id="process">
+          <h2 class="process-h">
+            <span class="process-line">
+              <span class="p-word p-muted">From</span>
+              <span class="p-word">glance</span>
+              <span class="p-chip" id="process-chip" aria-hidden="true"></span>
+              <span class="p-word p-muted">to</span>
+              <span class="p-word">archive</span>
+            </span>
+            <span class="process-line">
+              <span class="p-word">kept</span>
+              <span class="p-word p-muted">in</span>
+              <span class="p-word">your</span>
+              <span class="p-word">own</span>
+              <span class="p-word">place</span>
+            </span>
+          </h2>
+          <p class="process-sub" id="process-sub">Collect, describe, and revisit every image you love.</p>
+          <button type="button" class="process-cta" id="process-cta" data-action="upload">
+            <span>Start collecting</span>
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+        </div>
+
+        <div class="sky" id="sky">
+          <div class="sky-plate" id="sky-plate"><div class="sky-veil"></div></div>
+          <div class="sky-cam-stage">
+            <div class="sky-cam-bob" id="sky-cam-bob">
+              <img class="sky-cam" id="sky-cam" src="/story/camera.webp" alt="A cream retro instant camera floating against a dawn sky" referrerpolicy="no-referrer" />
+            </div>
+          </div>
+          <p class="sky-words sky-tl" id="sky-tl">
+            <span class="sky-w sky-grey">Not</span>
+            <span class="sky-w sky-grey">just</span>
+            <span class="sky-w">pictures</span>
+          </p>
+          <p class="sky-words sky-br" id="sky-br">
+            <span class="sky-w sky-grey">Your</span>
+            <span class="sky-w">archive</span>
+            <span class="sky-w sky-grey">that</span>
+            <span class="sky-w">lasts</span>
+          </p>
+        </div>
+
+        <div class="blackout" id="blackout" aria-hidden="true"></div>
+      </div>
+    </section>
+
+
+    <section id="print-depth" aria-label="Atelier photo gallery">
+      <div class="depth-stage">
+        <div class="depth-roll" aria-hidden="true"></div>
+        <span class="depth-name" aria-hidden="true">Atelier</span>
+      </div>
+    </section>
+
+    <div class="after">
+
+      <section id="collect" class="sec-pin" aria-labelledby="up-title">
+        <div class="pin-stage">
+          <div class="up-wrap site-width">
+            <div class="up-copy">
+              <span class="eyebrow">How it works</span>
+              <h2 class="up-h" id="up-title">Drop an image.<br /><em class="ac">Give it a line.</em></h2>
+              <ol class="up-steps" id="up-steps">
+                <li class="on"><i>01</i><b>Collect</b><span>Upload straight to storage you control, while it is fresh in your mind.</span></li>
+                <li><i>02</i><b>Describe</b><span>Add a caption with the details you want to remember.</span></li>
+                <li><i>03</i><b>Publish</b><span>It lands on your wall, at the shape you gave it.</span></li>
+              </ol>
+            </div>
+            <div class="up-demo" aria-hidden="true">
+              <div class="up-window" id="up-window">
+                <div class="up-bar"><i></i><i></i><i></i><span>Upload an image</span></div>
+                <div class="up-body">
+                  <div class="up-drop" id="up-drop">
+                    <span class="up-frame"></span>
+                    <span class="up-hint" id="up-hint">Drop an image here</span>
+                    <figure class="up-print" id="up-print">
+                      <div class="ph"><img id="up-img" alt="" /></div>
+                      <figcaption id="up-print-cap"></figcaption>
+                    </figure>
+                  </div>
+                  <div class="up-field"><span>Caption</span><div class="up-input"><span id="up-typed"></span><i class="caret"></i></div></div>
+                  <button type="button" class="up-btn" id="up-btn" disabled>Publish</button>
+                </div>
+              </div>
+              <div class="up-toast" id="up-toast">✓ Added to your wall</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <section id="wall" class="sec-pin" aria-labelledby="wall-title">
+        <div class="pin-stage">
+          <div class="wall-inner site-width">
+            <div class="wall-head">
+              <div class="wall-titles">
+                <div id="wall-t1"><span class="eyebrow">The wall</span><h2 id="wall-title">Everything, <em class="ac">at its own size.</em></h2></div>
+                <div id="wall-t2" style="opacity:0"><span class="eyebrow">Revisit</span><h2>Find it again, <em class="ac">by its caption.</em></h2></div>
+              </div>
+              <a class="btn" href="#discover" data-action="explore">Browse prints</a>
+            </div>
+            <div class="wall-viewport" id="wall-viewport" aria-hidden="true">
+              <div class="wall-grid" id="wall-grid"></div>
+            </div>
+          </div>
+          <div class="wall-search" id="wall-search" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.6" /><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+            <span class="typed" id="ws-typed"></span><i class="caret"></i>
+            <em id="ws-count"></em>
+          </div>
+        </div>
+      </section>
+
+
+      <section id="hosted" class="sec-pin" aria-labelledby="host-title">
+        <div class="pin-stage">
+          <div class="host-wrap site-width">
+            <div class="host-copy">
+              <span class="eyebrow">Self-hosted</span>
+              <h2 class="host-h" id="host-title">A home for your <em class="ac">visual life.</em></h2>
+              <p class="host-lead">Run Atelier on your own server and keep every image on storage you control.</p>
+              <dl class="host-dl" id="host-dl">
+                <div><dt>API</dt><dd>Express REST API</dd></div>
+                <div><dt>Storage</dt><dd>Cloudflare R2, direct uploads</dd></div>
+                <div><dt>Database</dt><dd>MongoDB you own</dd></div>
+                <div><dt>Images</dt><dd>Stored as uploaded</dd></div>
+              </dl>
+              <div class="host-end" id="host-end">
+                <a class="btn" href="https://github.com/L3NNX/Pintrest_AI#readme">Read the setup guide</a>
+              </div>
+            </div>
+
+            <div class="host-diagram" aria-hidden="true">
+              <svg viewBox="0 0 520 400" role="img" aria-label="An image travels from your browser to Cloudflare R2, and its caption is saved in MongoDB through the Express API.">
+                <path class="wire" id="w1" d="M200 70 C200 120 110 120 110 170" />
+                <path class="wire up" id="w2" d="M320 70 C320 120 410 120 410 170" />
+                <path class="wire" id="w3" d="M110 230 L110 330" />
+
+                <text class="w-label" id="l1" x="150" y="104" text-anchor="end">1 · ask for a URL</text>
+                <text class="w-label" id="l2" x="358" y="104">2 · direct upload</text>
+                <text class="w-label" id="l3" x="124" y="284">3 · save the caption</text>
+
+                <g class="node" id="nd-react">
+                  <rect x="150" y="10" width="220" height="60" rx="14" />
+                  <text class="n-t" x="260" y="36" text-anchor="middle">React app</text>
+                  <text class="n-s" x="260" y="55" text-anchor="middle">in your browser</text>
+                  <g transform="translate(352 26)"><g class="chk"><circle r="9" fill="#B8432A" /><path d="M-4 0l3 3 5-6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" /></g></g>
+                </g>
+                <g class="node" id="nd-api">
+                  <rect x="10" y="170" width="200" height="60" rx="14" />
+                  <text class="n-t" x="110" y="196" text-anchor="middle">Express API</text>
+                  <text class="n-s" x="110" y="215" text-anchor="middle">presigns, saves records</text>
+                  <g transform="translate(192 186)"><g class="chk"><circle r="9" fill="#B8432A" /><path d="M-4 0l3 3 5-6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" /></g></g>
+                </g>
+                <g class="node" id="nd-r2">
+                  <rect x="310" y="170" width="200" height="60" rx="14" />
+                  <text class="n-t" x="410" y="196" text-anchor="middle">Cloudflare R2</text>
+                  <text class="n-s" x="410" y="215" text-anchor="middle">your images, as uploaded</text>
+                  <g transform="translate(492 186)"><g class="chk"><circle r="9" fill="#B8432A" /><path d="M-4 0l3 3 5-6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" /></g></g>
+                </g>
+                <g class="node" id="nd-db">
+                  <rect x="10" y="330" width="200" height="60" rx="14" />
+                  <text class="n-t" x="110" y="356" text-anchor="middle">MongoDB</text>
+                  <text class="n-s" x="110" y="375" text-anchor="middle">captions, likes, accounts</text>
+                  <g transform="translate(192 346)"><g class="chk"><circle r="9" fill="#B8432A" /><path d="M-4 0l3 3 5-6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" /></g></g>
+                </g>
+
+                <circle id="pk-1" r="6" fill="#B8432A" opacity="0" />
+                <g id="pk-2" opacity="0">
+                  <rect x="-13" y="-16" width="26" height="32" rx="2" fill="#FFFAF5" stroke="#DCB7A6" />
+                  <rect x="-10" y="-13" width="20" height="22" fill="#DDAD95" />
+                </g>
+                <circle id="pk-3" r="6" fill="#B8432A" opacity="0" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <section id="faq" class="faq site-width" aria-labelledby="faq-title">
+        <span class="eyebrow rv">Questions</span>
+        <h2 id="faq-title" class="rv" style="--d:.05s">Before you start.</h2>
+        <div id="faq-list"></div>
+      </section>
+
+
+      <section class="marquee" id="marquee" aria-hidden="true">
+        <div class="mq-row" id="mq-1"></div>
+        <div class="mq-row" id="mq-2"></div>
+      </section>
+
+
+      <div class="closing site-width" id="start">
+        <section class="cta-card rv">
+          <h2>Start with one image.</h2>
+          <p>The rest of the archive will follow.</p>
+          <button type="button" class="btn btn-light" data-action="upload">Get started</button>
+        </section>
+        <footer class="footer">
+          <div class="footer-cols">
+            <div><a class="wordmark" href="#story" data-jump="top">Atelier</a><p>A self-hosted visual archive.</p></div>
+            <div><h3>Product</h3><a href="#discover" data-action="explore">Gallery</a><button type="button" data-action="upload">Upload</button></div>
+            <div><h3>Project</h3><a href="https://github.com/L3NNX/Pintrest_AI">GitHub</a><a href="https://github.com/L3NNX/Pintrest_AI#readme">Setup guide</a></div>
+            <div><h3>Info</h3><a href="#hosted" data-jump="hosted">Self-hosting</a><a href="#faq" data-jump="faq">FAQ</a></div>
+          </div>
+          <div class="footer-note"><span>© Atelier</span><span>Cloudflare R2 · React · MongoDB · Express</span></div>
+        </footer>
+      </div>
+    </div>
+  </div>
