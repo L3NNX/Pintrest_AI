@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navbar } from './components/Navbar';
 import { LandingView } from './components/LandingView';
-import { MasonryGrid } from './components/MasonryGrid';
 import { PinModal } from './components/PinModal';
 import { CreatePinModal } from './components/CreatePinModal';
 import { ProfileView } from './components/ProfileView';
@@ -32,7 +31,6 @@ export function App() {
     setPrintSource(source ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null));
     setSelectedPin(pin);
   }
-  const focusSearch = useRef(false);
   const boardAfterAuth = useRef(false);
   const pendingLikes = useRef(new Set<string>());
 
@@ -70,13 +68,6 @@ export function App() {
     return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    if (activeTab === 'feed' && focusSearch.current) {
-      focusSearch.current = false;
-      document.getElementById('gallery-search')?.focus();
-    }
-  }, [activeTab]);
-
   function changeView(view: View) {
     const hash = view === 'feed' ? '#discover' : '';
     if ((view === 'feed' || readDiscoverSection()) && window.location.hash !== hash) {
@@ -93,11 +84,6 @@ export function App() {
     setDiscoverSection(section);
     setActiveTab('feed');
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }
-
-  function openSearch() {
-    focusSearch.current = true;
-    changeView('feed');
   }
 
   function openUpload() {
@@ -192,9 +178,8 @@ export function App() {
   return (
     <div id="top">
       <a className="skip-link" href="#main-content">Skip to content</a>
-      {activeTab !== 'feed' && <Navbar
+      {activeTab === 'profile' && <Navbar
         user={user}
-        activeTab={activeTab}
         searchQuery={searchQuery}
         onSearchChange={(value) => { setSearchQuery(value); changeView('feed'); }}
         onTabChange={changeView}
@@ -205,9 +190,10 @@ export function App() {
       <main id="main-content" tabIndex={-1}>
         {activeTab === 'landing' ? (
           <LandingView
-            gallery={<MasonryGrid pins={pins} {...gridProps} />}
+            signedIn={Boolean(user)}
+            onAccount={() => user ? changeView('profile') : setIsAuthOpen(true)}
             onUpload={openUpload}
-            onExplore={openSearch}
+            onExplore={() => changeView('feed')}
           />
         ) : activeTab === 'feed' ? (
           <DiscoverDashboard {...gridProps} pins={pins} user={user} section={discoverSection} query={searchQuery}
